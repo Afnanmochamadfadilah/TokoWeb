@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pemesanan & Stok Sembako - Toko Ana</title>
+    <style>
+        /* STYLE CSS: Mengatur Tampilan Antarmuka (UI) Aplikasi */
+
+        /* Mengatur tema dasar aplikasi: Menggunakan Dark Mode sesuai tampilan laptop */
+        body { 
+            font-family: 'Inter', 'Open Sans', 'Segoe UI', sans-serif; 
+            background: #1e1e1e; /* Warna latar belakang hitam/gelap */
+            margin: 0; 
+            padding: 15px; 
+            color: #fff; 
+        }
+        
+        /* Gaya untuk Header/Banner Utama berwarna hijau terang */
+        header { 
+            text-align: left; 
+            background: #27ae60; /* Warna hijau khas Toko Ana */
+            color: white; 
+            padding: 15px; 
+            border-radius: 12px; 
+            margin-bottom: 25px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2); 
+            position: relative; 
+        }
+        
+        /* Mengatur posisi tombol "Login Admin" di pojok kanan atas header */
+        .btn-nav-admin { 
+            position: absolute; 
+            right: 15px; 
+            top: 15px; 
+            background: #2d3436; 
+            color: white; 
+            border: none; 
+            padding: 8px 12px; 
+            border-radius: 6px; 
+            font-size: 11px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            z-index: 10; 
+        }
+        .btn-nav-admin:active { transform: scale(0.95); } 
+
+        /* Grid Produk: Mengatur agar katalog bisa digeser ke samping (Horizontal Scroll) */
+        /* TEORI MODUL: Flexibility and Efficiency of Use -> Desain scroll horizontal mempercepat akses bagi pengguna mobile */
+        .grid-produk { display: flex; gap: 15px; overflow-x: auto; padding: 10px 5px; scrollbar-width: none; }
+        .grid-produk::-webkit-scrollbar { display: none; } 
+        
+        /* Kartu Produk individual (Berwarna hitam pekat dengan sudut melengkung) */
+        .card { 
+            background: #111111; 
+            min-width: 160px; 
+            padding: 15px; 
+            border-radius: 15px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3); 
+            text-align: center; 
+            border: 1px solid #222; 
+            flex: 0 0 auto; 
+        }
+        
+        img { width: 70px; height: 70px; object-fit: contain; margin-bottom: 10px; }
+        h4 { margin: 10px 0 5px; font-size: 15px; color: #fff; }
+        .harga { color: #25d366; font-weight: bold; font-size: 14px; margin-bottom: 5px; }
+        .stok-info { font-size: 11px; color: #a0a0a0; margin-bottom: 10px; }
+        
+        select, input[type="text"], input[type="number"], input[type="password"] { 
+            width: 100%; 
+            padding: 10px; 
+            border-radius: 8px; 
+            border: 1px solid #333; 
+            font-size: 13px; 
+            outline: none; 
+            background: #2a2a2a; 
+            box-sizing: border-box; 
+            color: #fff; 
+        }
+        
+        .btn-tambah, .btn-aksi { background: #3a3a3a; color: white; border: none; padding: 12px; width: 100%; border-radius: 10px; margin-top: 12px; cursor: pointer; font-size: 13px; font-weight: bold; }
+        .btn-batal { background: #e74c3c; color: white; border: none; padding: 12px; width: 100%; border-radius: 10px; margin-top: 5px; cursor: pointer; font-size: 13px; font-weight: bold; }
+
+        /* Toast Notification: Notifikasi melayang kecil tanpa pop-up */
+        #toast {
+            visibility: hidden; min-width: 250px; background-color: #ffffff; color: #111;
+            text-align: center; border-radius: 30px; padding: 12px;
+            position: fixed; z-index: 100; left: 50%; bottom: 40px;
+            transform: translateX(-50%); font-size: 14px; font-weight: bold; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        #toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 2s; }
+        @keyframes fadein { from {bottom: 0; opacity: 0;} to {bottom: 40px; opacity: 1;} }
+        @keyframes fadeout { from {bottom: 40px; opacity: 1;} to {bottom: 0; opacity: 0;} }
+
+        /* Wadah Keranjang Belanja dengan garis tepi hijau terang */
+        .box-container { background: #111111; padding: 20px; border-radius: 15px; margin-top: 30px; border: 2px solid #27ae60; }
+        /* Tombol hijau lebar terintegrasi API WhatsApp */
+        .btn-wa { background: #25d366; color: white; border: none; padding: 15px; width: 100%; border-radius: 10px; font-weight: bold; font-size: 15px; margin-top: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        
+        .hidden { display: none; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 5px; color: #ccc; }
+    </style>
+</head>
+<body>
+
+    <div id="page-pembeli">
+        <header>
+            <h2>Toko Sembako Ana</h2>
+            <p>Sistem Pemesanan Berbasis Web</p>
+            <button class="btn-nav-admin" onclick="gantiHalaman('page-login')">Login Admin</button>
+        </header>
+
+        <p style="font-size: 14px; font-weight: bold; color: #ccc; padding-left: 5px;">Katalog Produk (Geser Samping):</p>
+        
+        <div class="grid-produk" id="wadah-katalog">
+            <div class="card" id="card-Gula">
+                <img src="https://cdn-icons-png.flaticon.com/512/1162/1162456.png" alt="Keranjang">
+                <h4>Gula Pasir</h4>
+                <p class="harga">Rp <span id="v-hargaGula">16.000</span>/Kg</p>
+                <p class="stok-info">Sisa Stok: <span id="v-stokGula">50</span> Kg</p>
+                <select id="qtyGula">
+                    <option value="0.25">1/4 Kg</option>
+                    <option value="0.5">1/2 Kg</option>
+                    <option value="1">1 Kg</option>
+                </select>
+                <button class="btn-tambah" onclick="tambah('Gula Pasir', 'Gula', 'qtyGula', 'Kg')">Tambah</button>
+            </div>
+
+            <div class="card" id="card-Minyak">
+                <img src="https://cdn-icons-png.flaticon.com/512/1162/1162456.png" alt="Keranjang">
+                <h4>Minyak Goreng</h4>
+                <p class="harga">Rp <span id="v-hargaMinyak">18.000</span>/Lt</p>
+                <p class="stok-info">Sisa Stok: <span id="v-stokMinyak">30</span> Lt</p>
+                <select id="qtyMinyak">
+                    <option value="1">1 Liter</option>
+                    <option value="2">2 Liter</option>
+                </select>
+                <button class="btn-tambah" onclick="tambah('Minyak Goreng', 'Minyak', 'qtyMinyak', 'Lt')">Tambah</button>
+            </div>
+            
+            <div class="card" id="card-Telur">
+                <img src="https://cdn-icons-png.flaticon.com/512/1162/1162456.png" alt="Keranjang">
+                <h4>Telur Ayam</h4>
+                <p class="harga">Rp <span id="v-hargaTelur">28.000</span>/Kg</p>
+                <p class="stok-info">Sisa Stok: <span id="v-stokTelur">25</span> Kg</p>
+                <select id="qtyTelur">
+                    <option value="0.5">1/2 Kg</option>
+                    <option value="1">1 Kg</option>
+                </select>
+                <button class="btn-tambah" onclick="tambah('Telur Ayam', 'Telur', 'qtyTelur', 'Kg')">Tambah</button>
+            </div>
+        </div>
+
+        <div class="box-container">
+            <h4 style="margin:0 0 10px 0; color: #25d366;">🛒 Daftar Belanja Anda:</h4>
+            <div id="list" style="font-size: 14px; color: #ddd; line-height: 1.6;">Belum ada barang di keranjang.</div>
+            <div style="margin-top:15px; border-top: 1px dashed #444; padding-top: 15px; font-weight:bold; font-size: 16px; display: flex; justify-content: space-between;">
+                <span>Total Bayar:</span>
+                <span style="color:#25d366;">Rp <span id="total">0</span></span>
+            </div>
+            <button class="btn-wa" onclick="kirimWA()">Kirim Pesanan ke WhatsApp</button>
+        </div>
+    </div>
+
+
+    <div id="page-login" class="hidden">
+        <header style="background: #222;">
+            <h2>Login Admin Toko</h2>
+            <p>Autentikasi Hak Akses</p>
+        </header>
+        
+        <div class="box-container" style="border-color: #444;">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="username" placeholder="Masukkan Username Admin">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" placeholder="Masukkan Password Admin">
+            </div>
+            <button class="btn-aksi" style="background: #27ae60;" onclick="prosesLogin()">Masuk Sistem</button>
+            <button class="btn-batal" onclick="gantiHalaman('page-pembeli')">Kembali ke Toko</button>
+        </div>
+    </div>
+
+
+    <div id="page-admin" class="hidden">
+        <header style="background: #222; border-bottom: 2px solid #333;">
+            <h2>Dashboard Admin</h2>
+            <p>Kelola Stok & Harga Barang</p>
+            <button class="btn-nav-admin" style="background:#e74c3c;" onclick="gantiHalaman('page-pembeli')">Log Out</button>
+        </header>
+
+        <div class="box-container" style="border-color: #333;">
+            <h4 style="margin:0 0 15px 0; border-bottom: 1px solid #333; padding-bottom: 5px; color: #fff;">⚙️ Form Update Barang:</h4>
+            <div class="form-group">
+                <label>Pilih Produk</label>
+                <select id="pilihProdukAdmin">
+                    <option value="Gula">Gula Pasir</option>
+                    <option value="Minyak">Minyak Goreng</option>
+                    <option value="Telur">Telur Ayam</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Jumlah Tambahan Stok Baru</label>
+                <input type="number" id="stokBaruAdmin" value="10">
+            </div>
+            <div class="form-group">
+                <label>Update Harga Baru (Rp)</label>
+                <input type="number" id="hargaBaruAdmin" value="16000">
+            </div>
+            <button class="btn-aksi" style="background: #27ae60;" onclick="updateStokHarga()">Simpan Perubahan Data</button>
+        </div>
+
+        <div class="box-container" style="border-color: #333; margin-top: 25px;">
+            <h4 style="margin:0 0 15px 0; border-bottom: 1px solid #333; padding-bottom: 5px; color: #fff;">➕ Form Tambah Produk Baru:</h4>
+            <div class="form-group">
+                <label>Nama Produk Baru</label>
+                <input type="text" id="namaProdukBaru" placeholder="Contoh: Beras Premium">
+            </div>
+            <div class="form-group">
+                <label>Foto Produk (Tautan Link Ikon / Kosongkan untuk Keranjang Default)</label>
+                <input type="text" id="fotoProdukBaru" placeholder="Masukkan URL gambar ikon jika ada">
+            </div>
+            <div class="form-group">
+                <label>Harga Jual Awal (Rp)</label>
+                <input type="number" id="hargaProdukBaru" placeholder="Contoh: 15000">
+            </div>
+            <div class="form-group">
+                <label>Jumlah Stok Awal</label>
+                <input type="number" id="stokProdukBaru" placeholder="Contoh: 100">
+            </div>
+            <div class="form-group">
+                <label>Satuan Barang</label>
+                <select id="satuanProdukBaru">
+                    <option value="Kg">Kiloan (Kg)</option>
+                    <option value="Lt">Liter (Lt)</option>
+                    <option value="Bks">Bungkus (Bks)</option>
+                </select>
+            </div>
+            <button class="btn-aksi" style="background: #2980b9;" onclick="buatProdukBaru()">Tambah Produk ke Katalog</button>
+        </div>
+    </div>
+
+    <div id="toast">Produk ditambahkan!</div>
+
+    <script>
+        /* ==========================================================================
+           LOGIC JAVASCRIPT: Mengatur Fungsi Dinamis Sistem & Olah Data
+           ========================================================================== */
+        
+        // TEORI MODUL: Match Between System and Real World -> Pendekatan basis data lokal dengan nama komoditas nyata (Gula, Minyak, Telur) agar selaras dengan pemahaman user pembeli sehari-hari
+        let dataBarang = {
+            Gula: { nama: "Gula Pasir", harga: 16000, stok: 50, satuan: "Kg" },
+            Minyak: { nama: "Minyak Goreng", harga: 18000, stok: 30, satuan: "Lt" },
+            Telur: { nama: "Telur Ayam", harga: 28000, stok: 25, satuan: "Kg" }
+        };
+
+        let keranjang = []; 
+        let totalHarga = 0; 
+
+        // Fungsi Navigasi Halaman
+        function gantiHalaman(idHalaman) {
+            document.getElementById('page-pembeli').classList.add('hidden');
+            document.getElementById('page-login').classList.add('hidden');
+            document.getElementById('page-admin').classList.add('hidden');
+            document.getElementById(idHalaman).classList.remove('hidden');
+        }
+
+        // Fungsi Login Admin
+        function prosesLogin() {
+            let user = document.getElementById('username').value;
+            let pass = document.getElementById('password').value;
+            if(user === "ADMIN" && pass === "admin") {
+                showToast("Login Berhasil! Selamat Datang.");
+                gantiHalaman('page-admin'); 
+            } else {
+                showToast("Username atau Password Salah!");
+            }
+        }
+
+        // Form 1 Fungsi: Update Stok dan Harga Barang Lama
+        function updateStokHarga() {
+            let key = document.getElementById('pilihProdukAdmin').value;
+            let tambahStok = parseInt(document.getElementById('stokBaruAdmin').value);
+            let hargaBaru = parseInt(document.getElementById('hargaBaruAdmin').value);
+
+            dataBarang[key].stok += tambahStok;
+            dataBarang[key].harga = hargaBaru;
+
+            document.getElementById(`v-harga${key}`).innerText = hargaBaru.toLocaleString('id-ID');
+            document.getElementById(`v-stok${key}`).innerText = dataBarang[key].stok;
+
+            // TEORI MODUL: Visibility of System Status -> Umpan balik langsung berupa Toast untuk mengonfirmasi bahwa eksekusi update data admin berhasil disimpan ke sistem
+            showToast(`Data ${dataBarang[key].nama} Berhasil Diperbarui!`);
+            gantiHalaman('page-pembeli'); 
+        }
+
+        // Form 2 Fungsi: Menambahkan produk baru secara dinamis
+        function buatProdukBaru() {
+            let nama = document.getElementById('namaProdukBaru').value;
+            let fotoInput = document.getElementById('fotoProdukBaru').value;
+            let harga = parseInt(document.getElementById('hargaProdukBaru').value);
+            let stok = parseInt(document.getElementById('stokProdukBaru').value);
+            let satuan = document.getElementById('satuanProdukBaru').value;
+
+            // TEORI MODUL: Error Prevention -> Mencegah kesalahan input kosong oleh admin sebelum data merusak integritas tabel visual sistem
+            if (!nama || !harga || !stok) {
+                showToast("Harap isi semua form produk baru!");
+                return;
+            }
+
+            let fotoFinal = fotoInput.trim() !== "" ? fotoInput : "https://cdn-icons-png.flaticon.com/512/1162/1162456.png";
+            let keyBaru = nama.replace(/\s+/g, ''); 
+            
+            dataBarang[keyBaru] = { nama: nama, harga: harga, stok: stok, satuan: satuan };
+
+            let dropdown = document.getElementById('pilihProdukAdmin');
+            let opsi = document.createElement('option');
+            opsi.value = keyBaru;
+            opsi.text = nama;
+            dropdown.add(opsi);
+
+            let wadah = document.getElementById('wadah-katalog');
+            let kartuBaru = `
+                <div class="card" id="card-${keyBaru}">
+                    <img src="${fotoFinal}" alt="Produk">
+                    <h4>${nama}</h4>
+                    <p class="harga">Rp <span id="v-harga${keyBaru}">${harga.toLocaleString('id-ID')}</span>/${satuan}</p>
+                    <p class="stok-info">Sisa Stok: <span id="v-stok${keyBaru}">${stok}</span> ${satuan}</p>
+                    <select id="qty${keyBaru}">
+                        <option value="1">1 ${satuan}</option>
+                        <option value="2">2 ${satuan}</option>
+                        <option value="5">5 ${satuan}</option>
+                    </select>
+                    <button class="btn-tambah" onclick="tambah('${nama}', '${keyBaru}', 'qty${keyBaru}', '${satuan}')">Tambah</button>
+                </div>
+            `;
+            wadah.insertAdjacentHTML('beforeend', kartuBaru);
+
+            document.getElementById('namaProdukBaru').value = '';
+            document.getElementById('fotoProdukBaru').value = '';
+            document.getElementById('hargaProdukBaru').value = '';
+            document.getElementById('stokProdukBaru').value = '';
+
+            showToast(`Sukses! ${nama} ditambahkan ke katalog jualan.`);
+            gantiHalaman('page-pembeli');
+        }
+
+        // Fungsi Tambah Belanjaan ke Keranjang
+        function tambah(namaPanjang, key, idQty, satuan) {
+            let qty = parseFloat(document.getElementById(idQty).value);
+            
+            // TEORI MODUL: Error Prevention -> Mencegah pembeli memesan komoditas melebihi kapasitas sisa stok logistik yang tercatat pada sistem toko
+            if (dataBarang[key].stok < qty) {
+                showToast(`Maaf, Stok ${namaPanjang} tidak mencukupi!`);
+                return;
+            }
+
+            dataBarang[key].stok -= qty;
+            document.getElementById(`v-stok${key}`).innerText = dataBarang[key].stok;
+
+            let subtotal = dataBarang[key].harga * qty;
+            keranjang.push(`${namaPanjang} (${qty} ${satuan})`);
+            totalHarga += subtotal;
+
+            // TEORI MODUL: Visibility of System Status -> Perubahan instan pada list teks keranjang dan total kalkulasi harga secara real-time sebagai indikasi jelas status transaksi
+            document.getElementById('list').innerHTML = keranjang.join("<br>");
+            document.getElementById('total').innerText = totalHarga.toLocaleString('id-ID');
+            
+            showToast(`Sip! ${namaPanjang} dimasukkan ke keranjang.`);
+        }
+
+        // Fungsi Animasi Toast Notification
+        function showToast(pesan) {
+            let x = document.getElementById("toast");
+            x.innerText = pesan;
+            x.className = "show";
+            setTimeout(function(){ x.className = x.className.replace("show", ""); }, 2500); 
+        }
+
+        // Fungsi Kirim Data Belanjaan ke WhatsApp
+        function kirimWA() {
+            if (keranjang.length === 0) return showToast("Keranjang masih kosong!");
+            let nomor = "628999055881"; 
+            let pesan = "*PESANAN TOKO SEMBAKO ANA*%0A%0A" + keranjang.join("%0A") + `%0A%0A*Total Bayar: Rp ${totalHarga.toLocaleString('id-ID')}*`;
+            window.open(`https://wa.me/${nomor}?text=${pesan}`); 
+        }
+    </script>
+</body>
+</html>
